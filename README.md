@@ -112,6 +112,30 @@ Analyzes and optimizes existing skills based on official Anthropic best practice
 - Troubleshooting common issues
 - Quality checklist
 
+### xquik-api-research
+
+```bash
+npx skills add ttokit/claude-skills --skill xquik-api-research
+```
+
+Guides Claude through source-backed Xquik REST API and MCP workflows for X data research.
+
+**Features:**
+- Selects the right Xquik public API or MCP route for the user's data question
+- Reads API keys from environment variables without printing or storing secrets
+- Normalizes X post, profile, search, trend, or follower data before analysis
+- Produces concise research notes with endpoint names, evidence, and limitations
+
+**Usage:**
+1. Run `/xquik-api-research` or ask for X data research with Xquik
+2. Provide an Xquik export, copied API response, or target topic
+3. Review the endpoint choice and output format
+4. Receive a structured research brief or data table
+
+**Triggers:**
+- "Xquik API", "X data research", "analyze X posts"
+- "Xquik MCP", "X profile data", "X search data"
+
 ## License
 
 MIT
