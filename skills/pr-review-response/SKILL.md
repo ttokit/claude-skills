@@ -1,7 +1,7 @@
 ---
 name: pr-review-response
 description: "Handles PR review comments through analyze-confirm-execute workflow. Analyzes comment validity, confirms response approach with user, executes code changes, and replies to reviewers. Use when responding to PR review comments, addressing feedback, handling code review, replying to reviewers, or managing review threads."
-allowed-tools: ["Bash", "Glob", "Grep", "Read", "Edit", "Write", "Task", "AskUserQuestion"]
+allowed-tools: ["Bash", "Glob", "Grep", "Read", "Edit", "Write", "Agent", "AskUserQuestion"]
 ---
 
 # PR Review Response
@@ -14,36 +14,6 @@ The gh-pr-review extension is required. If not installed:
 ```bash
 gh extension install agynio/gh-pr-review
 ```
-
-## Plan Mode Requirements
-
-**CRITICAL**: When using this skill in Plan mode, your plan file MUST include the following. This is a BLOCKING requirement.
-
-### Required Plan Content
-
-- [ ] **Detected language**: English / Japanese (from PR title/body analysis)
-- [ ] **Reference files to read at execution start**:
-  - `./references/gh-pr-review-usage.md`
-  - `./templates/{detected_lang}.md`
-
-### Plan Template
-
-Copy this section to your plan file:
-
-```
-## PR Review Response Plan
-
-**Detected Language**: [English / Japanese]
-
-**References to read at execution**:
-- gh-pr-review-usage.md for command reference
-- templates/{lang}.md for reply format
-
-**PR**: {owner/repo}#{number}
-**Unresolved comments**: {count}
-```
-
-Do NOT proceed to Phase 1 until this information is captured in your plan.
 
 ## PR Identification
 
@@ -91,7 +61,7 @@ gh pr-review review view -R owner/repo --pr {pr_number} --unresolved
 
 **Filtering rules**:
 - Always use `--unresolved` flag when fetching comments
-- If using `--json` output, skip any comment where `is_resolved: true`
+- Skip any comment where `is_resolved: true` (output is JSON by default; there is no `--json` flag)
 - Do NOT include resolved comments in Phase 2 confirmation
 - Do NOT ask the user about resolved comments
 
@@ -99,9 +69,35 @@ See [gh-pr-review-usage.md](./references/gh-pr-review-usage.md) for detailed opt
 
 **Validation**: If no unresolved comments found, inform user and exit.
 
+### Identify Bot Authors
+
+`gh pr-review` reports `author_login` but not the author's account type, and **bot logins carry no `[bot]` suffix** — GitHub Copilot appears as `copilot-pull-request-reviewer`. Never infer bot status from the login string. Query the account type separately; the result drives the resolve policy in Phase 3.
+
+```bash
+gh api graphql -f query='
+{
+  repository(owner: "OWNER", name: "REPO") {
+    pullRequest(number: PR_NUMBER) {
+      reviewThreads(first: 100) {
+        nodes {
+          id
+          isResolved
+          comments(first: 1) { nodes { author { login __typename } } }
+        }
+      }
+    }
+  }
+}' --jq '.data.repository.pullRequest.reviewThreads.nodes[]
+  | {thread_id: .id, resolved: .isResolved,
+     author: .comments.nodes[0].author.login,
+     is_bot: (.comments.nodes[0].author.__typename == "Bot")}'
+```
+
+Join the result to the fetched comments on `thread_id`.
+
 ### Analysis (Parallel Sub-agents)
 
-Launch a sub-agent (Task tool, subagent_type=general-purpose) for each comment to analyze:
+Launch a sub-agent (Agent tool, `subagent_type: general-purpose`) for each comment to analyze:
 
 - **Validity assessment**: valid / invalid / partial
 - **Recommended action**: fix / reply / ignore
@@ -183,11 +179,11 @@ Example (English user, invalid comment):
 
 ### Execution by Action Type
 
-| User Selection | Sub-agent? | Actions |
-|----------------|------------|---------|
-| Fix the issue | Yes | Code changes, test, format, commit, push, reply |
-| Disagree with feedback | No | Direct reply from parent process |
-| Skip | No | No action needed |
+| User Selection | Sub-agent? | Actions | Resolve thread? |
+|----------------|------------|---------|-----------------|
+| Fix the issue | Yes | Code changes, test, format, commit, push, reply | Bot authors only |
+| Disagree with feedback | No | Direct reply from parent process | Bot authors only |
+| Skip | No | No action needed | Never |
 
 ### When Fixing
 
@@ -220,13 +216,35 @@ Example (English user, invalid comment):
 
 Reply to comment with reasoning only
 
+### Thread Resolution
+
+Whether to resolve a thread depends on who wrote the comment.
+
+| Comment author | Resolve after responding? |
+|----------------|---------------------------|
+| Bot / AI reviewer — `__typename: "Bot"` from the Phase 1 query | Yes |
+| Human reviewer — `__typename: "User"` | No |
+
+**Why**: for a human reviewer, resolving signals that the reviewer accepted the response, so that decision belongs to them. A bot thread has nobody to close it, and leaving it open means it resurfaces on every `--unresolved` fetch.
+
+**Rules**:
+- Resolve only after a Fix or Disagree reply has been posted. Never resolve a skipped comment.
+- Resolve a human thread only if the user explicitly asks for it.
+- A reviewer bot authenticating with a personal access token reports as `User`. If the user identifies such an author as a bot, treat it as one.
+
+```bash
+gh pr-review threads resolve -R {owner/repo} --pr {pr_number} --thread-id {thread_id}
+```
+
+**Validation**: If resolve fails, display the error and continue with the remaining comments. A failed resolve does not invalidate the reply that was already posted.
+
 ### Post-Execution Verification
 
 After all comments are processed:
 
 1. **Verify commits**: Run `git log --oneline -n {number_of_fixes}` to confirm commits
 2. **Verify push**: Run `git status` to confirm branch is up to date with remote
-3. **Verify replies**: Optionally check `gh pr-review review view --pr {pr_number} --unresolved` to confirm resolved count decreased
+3. **Verify replies**: Optionally check `gh pr-review review view --pr {pr_number} --unresolved` to confirm bot threads were resolved. Human threads remain unresolved by design — report them as awaiting reviewer confirmation.
 
 If any verification fails, notify the user with the specific error.
 

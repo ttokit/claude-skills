@@ -20,20 +20,20 @@ gh pr-review review view --pr {number}
 # Unresolved only
 gh pr-review review view --pr {number} --unresolved
 
-# JSON output (for AI processing)
-gh pr-review review view --pr {number} --unresolved --json
-
 # With repository specification
 gh pr-review review view -R owner/repo --pr {number}
 ```
+
+Output is JSON by default. There is no `--json` flag.
 
 **Main Filters**:
 | Flag | Description |
 |------|-------------|
 | `--unresolved` | Unresolved threads only |
 | `--reviewer <login>` | Filter by specific reviewer |
-| `--states <list>` | Filter by review state (APPROVED, etc.) |
+| `--states <list>` | Filter by review state (APPROVED, CHANGES_REQUESTED, COMMENTED, DISMISSED) |
 | `--not_outdated` | Exclude outdated threads |
+| `--tail <n>` | Limit to the last N replies per thread (0 = all) |
 | `--include-comment-node-id` | Include GraphQL node ID |
 
 ### Reply to Threads
@@ -62,7 +62,11 @@ gh api graphql -f query='
           id          # ← This is the thread_id (PRRT_...)
           isResolved
           comments(first: 1) {
-            nodes { body path }
+            nodes {
+              body
+              path
+              author { login __typename }   # __typename is "Bot" or "User"
+            }
           }
         }
       }
@@ -74,8 +78,10 @@ gh api graphql -f query='
 ### Resolve Threads
 
 ```bash
-gh pr-review threads resolve --thread-id {thread_id}
+gh pr-review threads resolve -R {owner/repo} --pr {pr_number} --thread-id {thread_id}
 ```
+
+`threads list` and `threads unresolve` are also available.
 
 ### Pending Review Operations
 
@@ -97,6 +103,8 @@ gh pr-review review --submit \
 ```
 
 ## JSON Output Schema
+
+`author_login` is the GraphQL login and carries **no** `[bot]` suffix for bot accounts (Copilot is `copilot-pull-request-reviewer`). The output has no field for the author's account type — fetch `__typename` via GraphQL to distinguish bots from humans.
 
 ```json
 {
