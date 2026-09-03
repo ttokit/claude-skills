@@ -259,53 +259,86 @@ After all comments are processed:
 1. **Verify commits**: Run `git log --oneline -n {number_of_fixes}` to confirm commits
 2. **Verify push**: Run `git status` to confirm branch is up to date with remote
 3. **Verify replies**: Optionally check `gh pr-review review view --pr {pr_number} --unresolved` to confirm bot threads were resolved. Human threads remain unresolved by design — report them as awaiting reviewer confirmation.
+4. **Verify markdown**: Confirm no posted reply contains a backslash-escaped backtick, which renders as plain text instead of a code span. If one does, repost the body via the heredoc form.
+
+   ```bash
+   gh api repos/{owner}/{repo}/pulls/{pr_number}/comments --jq '.[] | select(.body | contains("\\`")) | .id'
+   ```
 
 If any verification fails, notify the user with the specific error.
 
 ## Comment Replies
 
+### Reply Body Delivery
+
+**Never put the reply body inside a double-quoted `--body`.** In bash a backtick
+inside double quotes starts command substitution, so a body containing inline
+code or a code fence gets mangled. Escaping it as `` \` `` is not a fix either: that
+posts a literal backslash-backtick, which GitHub renders as a plain backtick
+character instead of a code span.
+
+Write the body with a quoted heredoc, then pass the file.
+
+**Body rules**:
+- Never backslash-escape a backtick
+- Put a code fence at the start of its own line, with a blank line before and after
+
 ### Replying to Inline Comments
 
 ```bash
+f=$(mktemp)
+cat > "$f" <<'MARKDOWN'
+{reply body — real newlines, backticks left exactly as written}
+MARKDOWN
+
 gh pr-review comments reply \
-  --repo {owner/repo} \
+  -R {owner/repo} \
   --pr {pr_number} \
   --thread-id {thread_id} \
-  --body "Reply content"
+  --body "$(cat "$f")"
 ```
 
-**Note**: `--repo` and `--pr` are required options. Omitting them causes `must specify a pull request via --pr or selector` error.
+`<<'MARKDOWN'` disables every expansion, so nothing in the body needs escaping.
+`gh pr-review comments reply` has no `--body-file` flag, hence `"$(cat "$f")"`.
+
+**Note**: `-R`/`--repo` and `--pr` are required options. Omitting them causes `must specify a pull request via --pr or selector` error.
 
 ### Replying to PR-level Comments
 
 ```bash
-gh pr comment {pr_number} --body "> {quote}
+f=$(mktemp)
+cat > "$f" <<'MARKDOWN'
+> {quote}
 
-Reply content"
+{reply body}
+MARKDOWN
+
+gh pr comment {pr_number} --body-file "$f"
 ```
 
 ### Commit Hash Format
 
 GitHub autolinks a 7-40 character hex string to its commit, but only when the
-characters immediately adjacent to it are ASCII delimiters. An English reply
-satisfies this on its own; a Japanese reply does not, because full-width
+characters immediately adjacent to it are ASCII delimiters. Full-width
 parentheses, full-width punctuation, and Japanese characters all break the
-autolink.
+autolink, so a Japanese reply needs an explicit rule.
 
-**Rule**: in a Japanese reply, put only a half-width space, the start of a line,
-or the end of a line directly before and after a short hash. Never wrap it in
-parentheses.
+**Rule**: put the short hash at the end of the line — a half-width space before
+it, the end of the line after it. Describe the change, then the hash.
+
+In a Japanese reply, never write 「コミット」 in front of the hash. Regardless of
+language, never prefix it with `#`, and never wrap it in parentheses or
+backticks: a `#` prefix and a code span both suppress the autolink. Use at least
+7 characters (the default width of `git rev-parse --short HEAD`).
 
 | | Example |
 |---|---|
 | NG | `対応しました。（abc1234）` — full-width parentheses |
 | NG | `対応しました。abc1234` — full-width punctuation touches the hash |
-| OK | `コミット abc1234 で修正しました。` |
-| OK | `対応しました。 abc1234` |
-
-Regardless of language, never wrap a hash in backticks — a code span is not
-autolinked — and use at least 7 characters (the default width of
-`git rev-parse --short HEAD`). Shorter hashes are not autolinked.
+| NG | `対応しました #abc1234` — a `#` prefix suppresses the autolink |
+| NG | `コミット abc1234 で修正しました。` — the word 「コミット」 is noise |
+| OK | `テストを追加しました abc1234` |
+| OK | `Fixed in commit abc1234.` |
 
 ## Response Templates
 

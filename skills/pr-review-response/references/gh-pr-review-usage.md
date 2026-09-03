@@ -39,14 +39,23 @@ Output is JSON by default. There is no `--json` flag.
 ### Reply to Threads
 
 ```bash
+f=$(mktemp)
+cat > "$f" <<'MARKDOWN'
+Reply content
+MARKDOWN
+
 gh pr-review comments reply \
-  --repo {owner/repo} \
+  -R {owner/repo} \
   --pr {pr_number} \
   --thread-id {thread_id} \
-  --body "Reply content"
+  --body "$(cat "$f")"
 ```
 
-**Note**: `--repo` and `--pr` are required options. Omitting them causes an error.
+**Note**: `-R`/`--repo` and `--pr` are required options. Omitting them causes an error.
+
+There is no `--body-file` flag on this subcommand. Always build the body with a
+quoted heredoc and pass `"$(cat "$f")"` — a double-quoted `--body "..."` lets
+bash treat backticks in the body as command substitution.
 
 `thread_id` is a GraphQL node ID starting with `PRRT_`.
 
@@ -94,7 +103,7 @@ gh pr-review review --add-comment \
   --review-id PRR_... \
   --path path/to/file.ts \
   --line 42 \
-  --body "Comment content"
+  --body "$(cat "$f")"
 
 # Submit
 gh pr-review review --submit \
@@ -146,8 +155,8 @@ gh api repos/{owner}/{repo}/pulls/{pr}/comments
 
 # Reply
 gh api repos/{owner}/{repo}/pulls/{pr}/comments/{comment_id}/replies \
-  -f body="Reply content"
+  -f body="$(cat "$f")"
 
 # PR comment
-gh pr comment {pr} --body "Comment content"
+gh pr comment {pr} --body-file "$f"
 ```
