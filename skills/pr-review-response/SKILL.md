@@ -223,7 +223,7 @@ Example (English user, invalid comment):
 6. Push to remote
    - **Validation**: If push fails, display error and ask user how to proceed
 
-7. Reply to comment (include commit hash and URL)
+7. Reply to comment (include commit hash and URL — see [Commit Hash Format](#commit-hash-format))
    - If tests were skipped, mention this in the reply
 
 ### When Disagreeing
@@ -283,6 +283,29 @@ gh pr comment {pr_number} --body "> {quote}
 
 Reply content"
 ```
+
+### Commit Hash Format
+
+GitHub autolinks a 7-40 character hex string to its commit, but only when the
+characters immediately adjacent to it are ASCII delimiters. An English reply
+satisfies this on its own; a Japanese reply does not, because full-width
+parentheses, full-width punctuation, and Japanese characters all break the
+autolink.
+
+**Rule**: in a Japanese reply, put only a half-width space, the start of a line,
+or the end of a line directly before and after a short hash. Never wrap it in
+parentheses.
+
+| | Example |
+|---|---|
+| NG | `対応しました。（abc1234）` — full-width parentheses |
+| NG | `対応しました。abc1234` — full-width punctuation touches the hash |
+| OK | `コミット abc1234 で修正しました。` |
+| OK | `対応しました。 abc1234` |
+
+Regardless of language, never wrap a hash in backticks — a code span is not
+autolinked — and use at least 7 characters (the default width of
+`git rev-parse --short HEAD`). Shorter hashes are not autolinked.
 
 ## Response Templates
 
