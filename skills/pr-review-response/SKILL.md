@@ -53,17 +53,13 @@ At the start of Phase 1, detect the primary language for comment replies:
 
 ### Fetch Unresolved Comments
 
-**IMPORTANT**: Only process unresolved comments. Never show resolved comments to the user.
+Process only unresolved comments; resolved threads stay out of Phase 2.
 
 ```bash
 gh pr-review review view -R owner/repo --pr {pr_number} --unresolved
 ```
 
-**Filtering rules**:
-- Always use `--unresolved` flag when fetching comments
-- Skip any comment where `is_resolved: true` (output is JSON by default; there is no `--json` flag)
-- Do NOT include resolved comments in Phase 2 confirmation
-- Do NOT ask the user about resolved comments
+Output is JSON by default; there is no `--json` flag. Skip any comment where `is_resolved: true`.
 
 See [gh-pr-review-usage.md](./references/gh-pr-review-usage.md) for detailed options.
 
@@ -95,9 +91,9 @@ gh api graphql -f query='
 
 Join the result to the fetched comments on `thread_id`.
 
-### Analysis (Parallel Sub-agents)
+### Analysis (Independent Sub-agents)
 
-Launch a sub-agent (Agent tool, `subagent_type: general-purpose`) for each comment to analyze:
+Comments that need a validity judgement (a design objection, a bug claim, a reading of the spec) each get their own sub-agent (Agent tool, `subagent_type: general-purpose`), so the verdict is independent of the main context. Give the sub-agent only the comment text and the location of the code, not your own view of the comment. Handle comments with nothing to judge (typos, naming, formatting) directly, without a sub-agent. For each comment, produce:
 
 - **Validity assessment**: valid / invalid / partial
 - **Evidence**: The code that was actually read, quoted
