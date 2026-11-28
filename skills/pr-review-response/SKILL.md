@@ -361,7 +361,7 @@ Apply this translation in:
 | Context | Language |
 |---------|----------|
 | Sub-agent prompts | English + language instruction |
-| Commit messages | Always English (Conventional Commits) |
+| Commit messages | Follow the repository's or user's commit convention (CLAUDE.md, recent history); English Conventional Commits if none is stated |
 | Error messages | User's CLAUDE.md setting |
 | AskUserQuestion (question, options, descriptions) | User's CLAUDE.md setting |
 | Comment replies | Detected language (user-overridable) |
