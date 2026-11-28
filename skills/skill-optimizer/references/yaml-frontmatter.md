@@ -7,7 +7,7 @@ Based on "The Complete Guide to Building Skills for Claude" (Chapter 2, p.10-11;
 ```yaml
 ---
 name: skill-name-in-kebab-case
-description: What it does and when to use it. Include specific trigger phrases.
+description: What it does and when to use it.
 ---
 ```
 

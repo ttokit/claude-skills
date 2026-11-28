@@ -40,7 +40,7 @@ Analyze and optimize skills based on official Anthropic best practices.
 | Category | Points | Check Items |
 |----------|--------|-------------|
 | Frontmatter | 20 | YAML syntax, name/description required, security constraints |
-| Description | 25 | Trigger phrases, specificity, includes both WHAT and WHEN |
+| Description | 25 | Includes both WHAT and WHEN (the situation or intent), specificity |
 | Structure | 20 | Progressive Disclosure, SKILL.md size (under 5000 words) |
 | Content | 20 | Error handling, examples, clear instructions |
 | Additional | 15 | references/ usage, MCP integration (if applicable) |
@@ -127,9 +127,8 @@ For selected categories:
 ### Description Checks (25 points)
 
 - [ ] Includes WHAT (what the skill does)
-- [ ] Includes WHEN (trigger conditions)
+- [ ] Includes WHEN (the situation or user intent; quoted phrases are optional)
 - [ ] Under 1024 characters
-- [ ] Contains specific trigger phrases
 - [ ] Not too vague ("Helps with projects" is bad)
 - [ ] Mentions relevant file types if applicable
 

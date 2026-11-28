@@ -49,7 +49,7 @@ Be specific about the outcome:
 
 ### 2. WHEN - Trigger conditions
 
-Include specific phrases users would say:
+Describe the situation or intent. A few phrases users would say can help, but a list of near-synonyms adds nothing:
 - "Use when user uploads .fig files"
 - "Use when user mentions 'sprint', 'Linear tasks'"
 - "Use when user says 'onboard new customer'"
@@ -85,9 +85,8 @@ Ask Claude: "When would you use the [skill name] skill?" Claude will quote the d
 ## Checklist
 
 - [ ] Description includes WHAT the skill does
-- [ ] Description includes WHEN to use it (trigger conditions)
+- [ ] Description includes WHEN to use it (the situation or user intent; quoted phrases are optional)
 - [ ] Under 1024 characters
-- [ ] Contains 3+ specific trigger phrases
 - [ ] Not too vague or generic
 - [ ] Mentions file types if applicable
 - [ ] Uses natural user language, not technical jargon
