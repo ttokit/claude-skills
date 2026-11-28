@@ -4,8 +4,7 @@ description: |
   Analyzes and optimizes existing skills based on official best practices.
   Evaluates quality score, proposes structural improvements (Progressive Disclosure),
   description enhancement, and error handling additions.
-  Use when: "improve skill", "optimize skill", "follow best practices",
-  "review skill", "check SKILL.md", "analyze SKILL.md quality".
+  Use when the user wants an existing skill or SKILL.md reviewed, scored against best practices, or improved.
 allowed-tools:
   - Read
   - Write
@@ -138,8 +137,8 @@ For selected categories:
 
 - [ ] SKILL.md under 5000 words
 - [ ] Uses Progressive Disclosure (references/ for detailed docs)
-- [ ] Critical instructions at top
-- [ ] Uses clear headers (## Important, ## Critical)
+- [ ] The key instruction and its reason appear early
+- [ ] Uses clear headers; emphasis only on a tested, scoped constraint, with its reason
 - [ ] Bullet points and numbered lists for clarity
 
 ### Content Checks (20 points)
