@@ -57,7 +57,7 @@ name: my-cool-skill
 ### Quick Checklist
 
 - Is it too generic? ("Helps with projects" won't work)
-- Does it include trigger phrases users would actually say?
+- Does it say when to use it, in terms a user's request would match?
 - Does it mention relevant file types if applicable?
 
 ### Debugging Approach
@@ -203,7 +203,7 @@ Note: Adding this to user prompts is more effective than in SKILL.md
 |---------|--------------|----------|
 | Won't upload | File naming | Check SKILL.md exact spelling |
 | Invalid frontmatter | YAML syntax | Check delimiters, quotes |
-| Never triggers | Vague description | Add specific trigger phrases |
+| Never triggers | Vague description | State when to use it more specifically |
 | Triggers too much | Broad description | Add scope limits, negative triggers |
 | MCP calls fail | Connection issue | Test MCP independently |
 | Instructions ignored | Buried/verbose | Move critical info to top |

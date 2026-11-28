@@ -14,7 +14,7 @@ Provides just enough information for Claude to know when each skill should be us
 
 **Content:**
 - name
-- description (with trigger phrases)
+- description (what it does and when to use it)
 - metadata
 
 ### Second Level (SKILL.md body)

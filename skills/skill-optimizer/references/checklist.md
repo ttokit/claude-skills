@@ -68,7 +68,7 @@ Use this to calculate quality score:
 | Category | Max Points | Criteria |
 |----------|------------|----------|
 | Frontmatter | 20 | YAML syntax valid, name/description present, no forbidden content |
-| Description | 25 | WHAT + WHEN included, trigger phrases, under 1024 chars, specific |
+| Description | 25 | WHAT + WHEN included, under 1024 chars, specific |
 | Structure | 20 | Under 5000 words, progressive disclosure used, critical info at top |
 | Content | 20 | Error handling, examples, actionable instructions, references linked |
 | Additional | 15 | references/ used appropriately, MCP integration correct |
@@ -94,7 +94,6 @@ Use this to calculate quality score:
 | Description missing WHAT | -10 |
 | Description missing WHEN | -10 |
 | Description too vague | -5 |
-| No trigger phrases | -5 |
 | XML tags in frontmatter | -10 |
 | SKILL.md over 5000 words | -5 |
 | No error handling | -5 |
